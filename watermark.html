@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ứng dụng Thêm Chữ Lên Ảnh</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            color: #752f2f;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            font-weight: 700;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 40px;
+            font-size: 1.1em;
+        }
+
+        .settings-section {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+        }
+
+        .input-group {
+            margin-bottom: 25px;
+        }
+
+        .input-group:last-child {
+            margin-bottom: 0;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 600;
+            color: #444;
+            font-size: 0.95em;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 14px 18px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .color-options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .color-option {
+            padding: 18px;
+            border: 3px solid #e0e0e0;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+            font-weight: 600;
+            font-size: 1em;
+        }
+
+        .color-option:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+        }
+
+        .color-option.selected {
+            border-color: #667eea;
+            background: #667eea;
+            color: white;
+        }
+
+        .color-option.black {
+            background: white;
+            color: #333;
+        }
+
+        .color-option.black.selected {
+            background: #667eea;
+            color: white;
+        }
+
+        .color-option.white {
+            background: #2d3748;
+            color: white;
+        }
+
+        .color-option.white.selected {
+            background: #667eea;
+            color: white;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 14px 28px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+        }
+
+        button:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .btn-upload {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-upload:hover:not(:disabled) {
+            background: #5568d3;
+        }
+
+        .btn-process {
+            background: #10b981;
+            color: white;
+        }
+
+        .btn-process:hover:not(:disabled) {
+            background: #059669;
+        }
+
+        .btn-export {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .btn-export:hover:not(:disabled) {
+            background: #2563eb;
+        }
+
+        .btn-clear {
+            background: #ef4444;
+            color: white;
+        }
+
+        .btn-clear:hover {
+            background: #dc2626;
+        }
+
+        .images-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        .image-card {
+            position: relative;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            overflow: hidden;
+            background: #f9fafb;
+            transition: all 0.3s;
+        }
+
+        .image-card:hover {
+            border-color: #667eea;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+            transform: translateY(-4px);
+        }
+
+        .image-card img {
+            width: 100%;
+            height: 220px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .image-name {
+            padding: 12px;
+            font-size: 13px;
+            color: #666;
+            text-overflow: ellipsis;
+            overflow: hidden;
+            white-space: nowrap;
+            background: white;
+        }
+
+        .remove-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: rgba(239, 68, 68, 0.95);
+            color: white;
+            border: none;
+            cursor: pointer;
+            opacity: 0;
+            transition: all 0.3s;
+            font-size: 20px;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+
+        .image-card:hover .remove-btn {
+            opacity: 1;
+        }
+
+        .remove-btn:hover {
+            background: #dc2626;
+            transform: scale(1.1);
+        }
+
+        .processed-badge {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(16, 185, 129, 0.95);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 700;
+            backdrop-filter: blur(4px);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 100px 20px;
+            border: 3px dashed #d1d5db;
+            border-radius: 15px;
+            color: #9ca3af;
+        }
+
+        .empty-state svg {
+            width: 100px;
+            height: 100px;
+            margin-bottom: 20px;
+            opacity: 0.4;
+        }
+
+        .empty-state h3 {
+            font-size: 1.5em;
+            margin-bottom: 10px;
+            color: #6b7280;
+        }
+
+        .empty-state p {
+            font-size: 1.1em;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            border: 3px solid #ffffff;
+            border-radius: 50%;
+            border-top-color: transparent;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+            padding: 20px;
+            background: #f0f4ff;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .stat-item {
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .stat-label {
+            font-size: 0.85em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.8em;
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 1.8em;
+            }
+
+            .images-grid {
+                grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+                gap: 15px;
+            }
+
+            .color-options {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 style="font-family: Cambria, Cochin, Georgia, Times, 'Times New Roman', serif">🖼️ Ứng dụng Thêm Chữ Lên Ảnh - tạo bởi Tún Kem</h1>
+        <p class="subtitle">Tải ảnh lên, thêm chữ watermark và xuất file ZIP</p>
+
+        <div class="settings-section">
+            <div class="input-group">
+                <label>📝 Chữ watermark</label>
+                <input type="text" id="watermarkText" value="tún kem" placeholder="Nhập chữ muốn thêm vào ảnh">
+            </div>
+
+            <div class="input-group">
+                <label>🎨 Màu nền chữ</label>
+                <div class="color-options">
+                    <div class="color-option black selected" onclick="selectColor('black')">
+                        ⚫ Nền Đen
+                    </div>
+                    <div class="color-option white" onclick="selectColor('white')">
+                        ⚪ Nền Trắng
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="buttons">
+            <button class="btn-upload" onclick="document.getElementById('fileInput').click()">
+                📤 Tải Ảnh Lên
+            </button>
+            <input type="file" id="fileInput" multiple accept="image/*">
+        </div>
+
+        <div id="statsContainer"></div>
+
+        <div class="buttons" id="actionButtons" style="display: none;">
+            <button class="btn-process" id="processBtn" onclick="processAllImages()">
+                ✨ Thêm Chữ Vào Ảnh
+            </button>
+            <button class="btn-export" id="exportBtn" onclick="exportToZip()" disabled>
+                💾 Xuất File ZIP
+            </button>
+            <button class="btn-clear" onclick="clearAll()">
+                🗑️ Xóa Tất Cả
+            </button>
+        </div>
+
+        <div id="imagesContainer">
+            <div class="empty-state">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                </svg>
+                <h3>Chưa có ảnh nào được tải lên</h3>
+                <p>Nhấn nút "Tải Ảnh Lên" để bắt đầu</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        var images = [];
+        var selectedColor = 'black';
+
+        function selectColor(color) {
+            selectedColor = color;
+            var options = document.querySelectorAll('.color-option');
+            for (var i = 0; i < options.length; i++) {
+                options[i].classList.remove('selected');
+            }
+            document.querySelector('.color-option.' + color).classList.add('selected');
+        }
+
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            var files = Array.from(e.target.files);
+            
+            files.forEach(function(file) {
+                if (file.type.startsWith('image/')) {
+                    var reader = new FileReader();
+                    reader.onload = function(event) {
+                        images.push({
+                            id: Date.now() + Math.random(),
+                            original: event.target.result,
+                            processed: null,
+                            name: file.name
+                        });
+                        renderImages();
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+            
+            e.target.value = '';
+        });
+
+        function updateStats() {
+            var statsContainer = document.getElementById('statsContainer');
+            var totalImages = images.length;
+            var processedImages = images.filter(function(img) { return img.processed; }).length;
+            
+            if (totalImages === 0) {
+                statsContainer.innerHTML = '';
+                return;
+            }
+
+            statsContainer.innerHTML = '<div class="stats">' +
+                '<div class="stat-item">' +
+                    '<div class="stat-label">Tổng số ảnh</div>' +
+                    '<div class="stat-value">' + totalImages + '</div>' +
+                '</div>' +
+                '<div class="stat-item">' +
+                    '<div class="stat-label">Đã xử lý</div>' +
+                    '<div class="stat-value">' + processedImages + '</div>' +
+                '</div>' +
+                '<div class="stat-item">' +
+                    '<div class="stat-label">Chưa xử lý</div>' +
+                    '<div class="stat-value">' + (totalImages - processedImages) + '</div>' +
+                '</div>' +
+            '</div>';
+        }
+
+        function renderImages() {
+            var container = document.getElementById('imagesContainer');
+            var actionButtons = document.getElementById('actionButtons');
+            
+            updateStats();
+            
+            if (images.length === 0) {
+                container.innerHTML = '<div class="empty-state">' +
+                    '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24">' +
+                        '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>' +
+                    '</svg>' +
+                    '<h3>Chưa có ảnh nào được tải lên</h3>' +
+                    '<p>Nhấn nút "Tải Ảnh Lên" để bắt đầu</p>' +
+                '</div>';
+                actionButtons.style.display = 'none';
+                return;
+            }
+            
+            actionButtons.style.display = 'flex';
+            
+            var html = '<div class="images-grid">';
+            for (var i = 0; i < images.length; i++) {
+                var img = images[i];
+                html += '<div class="image-card">' +
+                    '<img src="' + (img.processed || img.original) + '" alt="' + img.name + '">' +
+                    '<button class="remove-btn" onclick="removeImage(\'' + img.id + '\')">×</button>' +
+                    (img.processed ? '<div class="processed-badge">✓ Đã xử lý</div>' : '') +
+                    '<div class="image-name" title="' + img.name + '">' + img.name + '</div>' +
+                '</div>';
+            }
+            html += '</div>';
+            container.innerHTML = html;
+            
+            var hasProcessed = images.some(function(img) { return img.processed; });
+            document.getElementById('exportBtn').disabled = !hasProcessed;
+        }
+
+        function addWatermark(imageSrc, text, bgColor) {
+            return new Promise(function(resolve) {
+                var img = new Image();
+                img.onload = function() {
+                    var canvas = document.createElement('canvas');
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    var ctx = canvas.getContext('2d');
+                    
+                    ctx.drawImage(img, 0, 0);
+                    
+                    var fontSize = Math.max(img.width / 7, 80);
+                    ctx.font = 'italic ' + fontSize + 'px Georgia, "Palatino Linotype", serif';
+                    
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    var textMetrics = ctx.measureText(text);
+                    var textWidth = textMetrics.width;
+                    var textHeight = fontSize * 1.2;
+                    
+                    var x = canvas.width / 2;
+                    var y = canvas.height / 2 + (canvas.height * 0.15);
+                    
+                    var padding = 20;
+                    if (bgColor === 'black') {
+                        ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+                    } else {
+                        ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+                    }
+                    ctx.fillRect(
+                        x - textWidth / 2 - padding,
+                        y - textHeight / 2 - padding / 2,
+                        textWidth + padding * 2,
+                        textHeight + padding
+                    );
+                    
+                    if (bgColor === 'black') {
+                        ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+                    } else {
+                        ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
+                    }
+                    ctx.fillText(text, x, y);
+                    
+                    resolve(canvas.toDataURL('image/png'));
+                };
+                img.src = imageSrc;
+            });
+        }
+
+        function processAllImages() {
+            var processBtn = document.getElementById('processBtn');
+            var watermarkText = document.getElementById('watermarkText').value || 'tún kem';
+            
+            if (!watermarkText.trim()) {
+                alert('Vui lòng nhập chữ watermark!');
+                return;
+            }
+            
+            processBtn.innerHTML = '<span class="loading"></span> Đang xử lý...';
+            processBtn.disabled = true;
+            
+            var processNext = function(index) {
+                if (index >= images.length) {
+                    processBtn.innerHTML = '✨ Thêm Chữ Vào Ảnh';
+                    processBtn.disabled = false;
+                    renderImages();
+                    return;
+                }
+                
+                addWatermark(images[index].original, watermarkText, selectedColor).then(function(result) {
+                    images[index].processed = result;
+                    updateStats();
+                    processNext(index + 1);
+                });
+            };
+            
+            processNext(0);
+        }
+
+        function exportToZip() {
+            var exportBtn = document.getElementById('exportBtn');
+            var originalText = exportBtn.innerHTML;
+            
+            exportBtn.innerHTML = '<span class="loading"></span> Đang xuất...';
+            exportBtn.disabled = true;
+            
+            try {
+                var zip = new JSZip();
+                
+                for (var i = 0; i < images.length; i++) {
+                    var img = images[i];
+                    if (img.processed) {
+                        var base64Data = img.processed.split(',')[1];
+                        var fileName = 'watermarked_' + (img.name || 'image_' + (i + 1) + '.png');
+                        zip.file(fileName, base64Data, { base64: true });
+                    }
+                }
+                
+                zip.generateAsync({ type: 'blob' }).then(function(content) {
+                    var url = URL.createObjectURL(content);
+                    var a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'watermarked_images_' + Date.now() + '.zip';
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    
+                    exportBtn.innerHTML = '✅ Đã xuất thành công!';
+                    setTimeout(function() {
+                        exportBtn.innerHTML = originalText;
+                        exportBtn.disabled = false;
+                    }, 2000);
+                });
+            } catch (error) {
+                alert('Có lỗi xảy ra khi xuất file ZIP!');
+                exportBtn.innerHTML = originalText;
+                exportBtn.disabled = false;
+            }
+        }
+
+        function removeImage(id) {
+            images = images.filter(function(img) { return img.id != id; });
+            renderImages();
+        }
+
+        function clearAll() {
+            if (images.length > 0 && !confirm('Bạn có chắc muốn xóa tất cả ảnh?')) {
+                return;
+            }
+            images = [];
+            renderImages();
+        }
+    </script>
+</body>
+</html>
